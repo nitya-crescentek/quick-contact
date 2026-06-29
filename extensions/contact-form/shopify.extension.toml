@@ -1,0 +1,10 @@
+# Theme app extension config.
+# This registers a "Contact form" app block that merchants can add to any
+# page/section from the theme editor (Online Store > Customize).
+api_version = "2026-07"
+
+[[extensions]]
+type = "theme"
+name = "AutoReply Contact"
+handle = "contact-form"
+uid = "59d8f808-2da3-0cb1-dd68-9d0af7bb194d77482bc1"

@@ -1,0 +1,107 @@
+{% comment %}
+  AutoReply Contact — storefront contact form (app block).
+
+  The merchant adds this block to any page/section from the theme editor.
+  On submit it POSTs (via fetch) to the app proxy:
+      /apps/autoreply-contact/submit
+  Shopify forwards that to the app's /proxy/submit route, which stores the
+  submission and (later) sends the auto-reply email.
+
+  Everything is scoped by `block.id` so multiple forms on one page don't clash.
+{% endcomment %}
+
+<div class="autoreply-contact" {{ block.shopify_attributes }}>
+  {% if block.settings.heading != blank %}
+    <h2 class="autoreply-contact__heading">{{ block.settings.heading }}</h2>
+  {% endif %}
+
+  <form class="autoreply-contact__form" id="autoreply-form-{{ block.id }}">
+    <div class="autoreply-contact__field">
+      <label for="ar-name-{{ block.id }}">Name</label>
+      <input id="ar-name-{{ block.id }}" type="text" name="name" autocomplete="name">
+    </div>
+
+    <div class="autoreply-contact__field">
+      <label for="ar-email-{{ block.id }}">Email *</label>
+      <input id="ar-email-{{ block.id }}" type="email" name="email" required autocomplete="email">
+    </div>
+
+    <div class="autoreply-contact__field">
+      <label for="ar-message-{{ block.id }}">Message</label>
+      <textarea id="ar-message-{{ block.id }}" name="message" rows="5"></textarea>
+    </div>
+
+    <button type="submit" class="autoreply-contact__submit">
+      {{ block.settings.button_label | default: 'Send' }}
+    </button>
+
+    <p class="autoreply-contact__status" role="status" hidden></p>
+  </form>
+</div>
+
+<script>
+  (function () {
+    var form = document.getElementById("autoreply-form-{{ block.id }}");
+    if (!form) return;
+
+    var status = form.querySelector(".autoreply-contact__status");
+    var button = form.querySelector(".autoreply-contact__submit");
+    var successMessage = {{ block.settings.success_message | default: "Thanks! We'll be in touch shortly." | json }};
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      status.hidden = true;
+      button.disabled = true;
+
+      fetch("/apps/autoreply-contact/submit", {
+        method: "POST",
+        body: new FormData(form),
+        headers: { "Accept": "application/json" }
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          status.hidden = false;
+          if (data.ok) {
+            status.textContent = successMessage;
+            form.reset();
+          } else {
+            status.textContent = data.error || "Something went wrong. Please try again.";
+          }
+        })
+        .catch(function () {
+          status.hidden = false;
+          status.textContent = "Network error. Please try again.";
+        })
+        .finally(function () {
+          button.disabled = false;
+        });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Contact form",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Contact us"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Send"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Success message",
+      "default": "Thanks! We'll be in touch shortly."
+    }
+  ]
+}
+{% endschema %}

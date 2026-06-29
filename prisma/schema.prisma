@@ -1,0 +1,59 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  // Required by the `expiringOfflineAccessTokens` future flag in
+  // shopify.server.js — the session storage saves a refresh token so
+  // offline access tokens can be renewed automatically.
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model ContactSubmission {
+  id          Int      @id @default(autoincrement())
+  shop        String
+  name        String   @default("")
+  email       String
+  message     String   @default("")
+  // Did the auto-reply email send successfully? Lets the merchant see
+  // delivery status at a glance, and helps us debug mail later.
+  replied     Boolean  @default(false)
+  replyError  String?
+  createdAt   DateTime @default(now())
+
+  // Index by shop so listing a store's submissions is fast.
+  @@index([shop])
+}
+
+model AutoReplySettings {
+  id        Int    @id @default(autoincrement())
+  shop      String @unique
+  fromEmail String @default("")
+  subject   String @default("Thanks for contacting us!")
+  body      String @default("Hi {customer_name},\n\nThank you for reaching out! We will get back to you within 1-2 business days.\n\nBest regards,\nThe Team")
+  smtpHost  String @default("")
+  smtpPort  Int    @default(587)
+  smtpUser  String @default("")
+  smtpPass  String @default("")
+}

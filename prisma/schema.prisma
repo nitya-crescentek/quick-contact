@@ -36,6 +36,10 @@ model ContactSubmission {
   name        String   @default("")
   email       String
   message     String   @default("")
+  // All submitted answers as a JSON object keyed by field name. Stored as
+  // TEXT (we JSON.stringify) so it works everywhere on SQLite with no
+  // dependence on Prisma's native Json support.
+  data        String   @default("{}")
   // Did the auto-reply email send successfully? Lets the merchant see
   // delivery status at a glance, and helps us debug mail later.
   replied     Boolean  @default(false)
@@ -56,4 +60,8 @@ model AutoReplySettings {
   smtpPort  Int    @default(587)
   smtpUser  String @default("")
   smtpPass  String @default("")
+  // The contact form definition: a JSON array of field objects. Stored as
+  // TEXT (JSON.stringify) for the same portability reason as above.
+  // An empty string means "not configured yet" -> we fall back to defaults.
+  formFields String @default("")
 }

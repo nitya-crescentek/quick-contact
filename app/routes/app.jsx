@@ -18,6 +18,7 @@ export default function App() {
       <s-app-nav>
         <s-link href="/app">Settings</s-link>
         <s-link href="/app/submissions">Submissions</s-link>
+        <s-link href="/app/form">Configure Form</s-link>
       </s-app-nav>
       <Outlet />
     </AppProvider>

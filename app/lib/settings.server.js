@@ -52,3 +52,19 @@ export async function saveSettings(shop, data) {
     update: fields,
   });
 }
+
+/**
+ * Save just the form-field definition (a JSON string). Kept separate from
+ * saveSettings so saving the email/SMTP form never disturbs the form builder
+ * config, and vice versa.
+ *
+ * @param {string} shop
+ * @param {string} formFieldsJson - already-normalized JSON string
+ */
+export async function saveFormFields(shop, formFieldsJson) {
+  return db.autoReplySettings.upsert({
+    where: { shop },
+    create: { shop, formFields: formFieldsJson },
+    update: { formFields: formFieldsJson },
+  });
+}

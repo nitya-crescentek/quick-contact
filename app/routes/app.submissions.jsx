@@ -5,12 +5,37 @@ import { listSubmissions } from "../lib/submissions.server";
 
 /**
  * LOADER — list this shop's contact submissions, newest first.
+ * Each row's `data` column is a JSON string of all answered fields; we parse
+ * it here so the component can render whatever fields the merchant configured.
  */
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
-  const submissions = await listSubmissions(session.shop);
+  const rows = await listSubmissions(session.shop);
+
+  const submissions = rows.map((r) => {
+    let answers = {};
+    try {
+      answers = JSON.parse(r.data || "{}");
+    } catch {
+      answers = {};
+    }
+    return {
+      id: r.id,
+      email: r.email,
+      createdAt: r.createdAt,
+      replied: r.replied,
+      replyError: r.replyError,
+      answers,
+    };
+  });
+
   return { submissions };
 };
+
+function formatValue(value) {
+  if (Array.isArray(value)) return value.join(", ");
+  return value == null || value === "" ? "—" : String(value);
+}
 
 export default function SubmissionsPage() {
   const { submissions } = useLoaderData();
@@ -24,40 +49,61 @@ export default function SubmissionsPage() {
             theme and submit a test message.
           </s-paragraph>
         ) : (
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ textAlign: "left", borderBottom: "1px solid #ddd" }}>
-                <th style={{ padding: "8px" }}>Date</th>
-                <th style={{ padding: "8px" }}>Name</th>
-                <th style={{ padding: "8px" }}>Email</th>
-                <th style={{ padding: "8px" }}>Message</th>
-                <th style={{ padding: "8px" }}>Replied</th>
-              </tr>
-            </thead>
-            <tbody>
-              {submissions.map((s) => (
-                <tr key={s.id} style={{ borderBottom: "1px solid #f0f0f0" }}>
-                  <td style={{ padding: "8px", whiteSpace: "nowrap" }}>
-                    {new Date(s.createdAt).toLocaleString()}
-                  </td>
-                  <td style={{ padding: "8px" }}>{s.name || "—"}</td>
-                  <td style={{ padding: "8px" }}>{s.email}</td>
-                  <td style={{ padding: "8px" }}>{s.message || "—"}</td>
-                  <td style={{ padding: "8px" }}>
-                    {s.replied ? (
-                      "✅"
-                    ) : s.replyError ? (
-                      <span title={s.replyError} style={{ color: "#b22" }}>
-                        ⚠️ {s.replyError}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <s-stack direction="block" gap="base">
+            {submissions.map((s) => (
+              <s-box
+                key={s.id}
+                padding="base"
+                borderWidth="base"
+                borderRadius="base"
+              >
+                <s-stack direction="block" gap="small-200">
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                    }}
+                  >
+                    <s-text>
+                      <strong>{s.email || "(no email)"}</strong>
+                    </s-text>
+                    <s-text tone="subdued">
+                      {new Date(s.createdAt).toLocaleString()}{" "}
+                      {s.replied
+                        ? "· ✅ replied"
+                        : s.replyError
+                          ? "· ⚠️ " + s.replyError
+                          : ""}
+                    </s-text>
+                  </div>
+
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <tbody>
+                      {Object.entries(s.answers).map(([key, value]) => (
+                        <tr key={key}>
+                          <td
+                            style={{
+                              padding: "4px 8px",
+                              verticalAlign: "top",
+                              color: "#616161",
+                              whiteSpace: "nowrap",
+                              width: "1%",
+                            }}
+                          >
+                            {key}
+                          </td>
+                          <td style={{ padding: "4px 8px" }}>
+                            {formatValue(value)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </s-stack>
+              </s-box>
+            ))}
+          </s-stack>
         )}
       </s-section>
     </s-page>

@@ -11,13 +11,29 @@ import nodemailer from "nodemailer";
  * browser bundle.
  */
 
+// Render a single answer (arrays — e.g. checkbox groups — become "a, b").
+function valueToString(value) {
+  if (Array.isArray(value)) return value.join(", ");
+  return value == null ? "" : String(value);
+}
+
 /**
- * Fill {customer_name} and {message} placeholders in the body/subject.
+ * Replace {field_name} placeholders in the text with the submitted answers.
+ *
+ * Every key in `data` is available as {key}. For backwards compatibility with
+ * the default template, {customer_name} is aliased to the `name` field.
  */
-function applyTemplate(text, { customerName, message }) {
-  return (text || "")
-    .replaceAll("{customer_name}", customerName || "there")
-    .replaceAll("{message}", message || "");
+function applyTemplate(text, data) {
+  let out = text || "";
+  const vars = { ...data };
+  if (vars.customer_name == null && data.name != null) {
+    vars.customer_name = data.name;
+  }
+  for (const key of Object.keys(vars)) {
+    // split/join = literal replace-all, no regex surprises from field names.
+    out = out.split("{" + key + "}").join(valueToString(vars[key]));
+  }
+  return out;
 }
 
 /**
@@ -47,26 +63,25 @@ function buildTransport(settings) {
  * we never throw, so a mail problem can't break the form submission flow.
  *
  * @param {object} args
- * @param {object} args.settings      - the shop's AutoReplySettings row
- * @param {string} args.toEmail       - the customer's email
- * @param {string} [args.customerName]
- * @param {string} [args.message]     - the customer's original message
+ * @param {object} args.settings - the shop's AutoReplySettings row
+ * @param {string} args.toEmail  - the customer's email (reply-to)
+ * @param {object} args.data     - the submitted answers, keyed by field name
  */
-export async function sendAutoReply({ settings, toEmail, customerName, message }) {
+export async function sendAutoReply({ settings, toEmail, data }) {
   // Guard: if SMTP isn't configured yet, don't attempt to send.
   if (!settings.smtpHost || !settings.smtpUser || !settings.fromEmail) {
     return { ok: false, error: "Email not configured (missing SMTP host, user, or from address)." };
   }
 
-  const vars = { customerName, message };
+  const answers = data || {};
 
   try {
     const transport = buildTransport(settings);
     await transport.sendMail({
       from: settings.fromEmail,
       to: toEmail,
-      subject: applyTemplate(settings.subject, vars),
-      text: applyTemplate(settings.body, vars),
+      subject: applyTemplate(settings.subject, answers),
+      text: applyTemplate(settings.body, answers),
     });
     return { ok: true };
   } catch (error) {

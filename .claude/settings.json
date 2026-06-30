@@ -4,7 +4,9 @@
       "PowerShell(npx prisma migrate dev --name add_session_user_fields; \"EXIT=$LASTEXITCODE\")",
       "Bash(npx prisma *)",
       "Bash(echo \"exit=$?\")",
-      "PowerShell(npx prisma migrate dev --name add_contact_submission; \"EXIT=$LASTEXITCODE\")"
+      "PowerShell(npx prisma migrate dev --name add_contact_submission; \"EXIT=$LASTEXITCODE\")",
+      "PowerShell(npx prisma migrate dev --name add_form_builder_fields; \"EXIT=$LASTEXITCODE\")",
+      "PowerShell(npm run typecheck; \"EXIT=$LASTEXITCODE\")"
     ]
   }
 }

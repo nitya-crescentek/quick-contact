@@ -1,11 +1,12 @@
 {% comment %}
   AutoReply Contact — storefront contact form (app block).
 
-  The merchant adds this block to any page/section from the theme editor.
-  On submit it POSTs (via fetch) to the app proxy:
-      /apps/autoreply-contact/submit
-  Shopify forwards that to the app's /proxy/submit route, which stores the
-  submission and (later) sends the auto-reply email.
+  The form is DATA-DRIVEN: on load, the script fetches the merchant's field
+  configuration from the app proxy (/apps/autoreply-contact/form) and builds
+  the inputs dynamically. On submit it POSTs to /apps/autoreply-contact/submit.
+
+  Inputs are built with DOM APIs (createElement/setAttribute) — never innerHTML
+  — so merchant-defined labels/classes can't inject markup.
 
   Everything is scoped by `block.id` so multiple forms on one page don't clash.
 {% endcomment %}
@@ -16,38 +17,121 @@
   {% endif %}
 
   <form class="autoreply-contact__form" id="autoreply-form-{{ block.id }}">
-    <div class="autoreply-contact__field">
-      <label for="ar-name-{{ block.id }}">Name</label>
-      <input id="ar-name-{{ block.id }}" type="text" name="name" autocomplete="name">
+    <div class="autoreply-contact__fields" data-fields>
+      <p class="autoreply-contact__loading">Loading form…</p>
     </div>
-
-    <div class="autoreply-contact__field">
-      <label for="ar-email-{{ block.id }}">Email *</label>
-      <input id="ar-email-{{ block.id }}" type="email" name="email" required autocomplete="email">
-    </div>
-
-    <div class="autoreply-contact__field">
-      <label for="ar-message-{{ block.id }}">Message</label>
-      <textarea id="ar-message-{{ block.id }}" name="message" rows="5"></textarea>
-    </div>
-
     <button type="submit" class="autoreply-contact__submit">
       {{ block.settings.button_label | default: 'Send' }}
     </button>
-
     <p class="autoreply-contact__status" role="status" hidden></p>
   </form>
 </div>
 
 <script>
   (function () {
-    var form = document.getElementById("autoreply-form-{{ block.id }}");
+    var blockId = {{ block.id | json }};
+    var form = document.getElementById("autoreply-form-" + blockId);
     if (!form) return;
 
+    var fieldsContainer = form.querySelector("[data-fields]");
     var status = form.querySelector(".autoreply-contact__status");
     var button = form.querySelector(".autoreply-contact__submit");
     var successMessage = {{ block.settings.success_message | default: "Thanks! We'll be in touch shortly." | json }};
 
+    function el(tag, attrs) {
+      var e = document.createElement(tag);
+      if (attrs) {
+        for (var k in attrs) {
+          if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+        }
+      }
+      return e;
+    }
+
+    // Build the DOM for a single field based on its type.
+    function renderField(field) {
+      var wrap = el("div", { class: "autoreply-contact__field" });
+      var id = "ar-" + blockId + "-" + field.name;
+      var labelText = (field.label || field.name) + (field.required ? " *" : "");
+
+      // Choice groups: radio (single) / checkbox (multi).
+      if (field.type === "radio" || field.type === "checkbox") {
+        var fs = el("fieldset", { class: "autoreply-contact__group" });
+        if (field.cssClass) fs.className += " " + field.cssClass;
+        var legend = el("legend");
+        legend.textContent = labelText;
+        fs.appendChild(legend);
+
+        (field.options || []).forEach(function (opt, i) {
+          var oid = id + "-" + i;
+          var line = el("label", { for: oid, class: "autoreply-contact__option" });
+          var input = el("input", {
+            type: field.type,
+            name: field.name,
+            id: oid,
+            value: opt.value,
+          });
+          // For a required radio group, mark each so the browser enforces a pick.
+          if (field.required && field.type === "radio") input.setAttribute("required", "");
+          line.appendChild(input);
+          line.appendChild(document.createTextNode(" " + (opt.label || opt.value)));
+          fs.appendChild(line);
+        });
+        wrap.appendChild(fs);
+        return wrap;
+      }
+
+      // Everything else has a normal label + control.
+      var label = el("label", { for: id });
+      label.textContent = labelText;
+      wrap.appendChild(label);
+
+      var input;
+      if (field.type === "textarea") {
+        input = el("textarea", { name: field.name, id: id, rows: "5" });
+      } else if (field.type === "select") {
+        input = el("select", { name: field.name, id: id });
+        if (field.placeholder) {
+          var ph = el("option", { value: "", disabled: "", selected: "" });
+          ph.textContent = field.placeholder;
+          input.appendChild(ph);
+        }
+        (field.options || []).forEach(function (opt) {
+          var o = el("option", { value: opt.value });
+          o.textContent = opt.label || opt.value;
+          input.appendChild(o);
+        });
+      } else {
+        // text / email / tel
+        input = el("input", { type: field.type, name: field.name, id: id });
+      }
+
+      if (field.placeholder && field.type !== "select") {
+        input.setAttribute("placeholder", field.placeholder);
+      }
+      if (field.required) input.setAttribute("required", "");
+      if (field.cssClass) input.className = field.cssClass;
+
+      wrap.appendChild(input);
+      return wrap;
+    }
+
+    function renderForm(fields) {
+      fieldsContainer.textContent = "";
+      (fields || []).forEach(function (f) {
+        fieldsContainer.appendChild(renderField(f));
+      });
+    }
+
+    // 1. Load the merchant's field configuration and build the form.
+    fetch("/apps/autoreply-contact/form", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { renderForm(data.fields); })
+      .catch(function () {
+        fieldsContainer.textContent = "Sorry, the form could not be loaded.";
+      });
+
+    // 2. Handle submit.
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       status.hidden = true;
@@ -56,7 +140,7 @@
       fetch("/apps/autoreply-contact/submit", {
         method: "POST",
         body: new FormData(form),
-        headers: { "Accept": "application/json" }
+        headers: { Accept: "application/json" },
       })
         .then(function (res) { return res.json(); })
         .then(function (data) {

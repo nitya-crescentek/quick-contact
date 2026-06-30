@@ -8,16 +8,20 @@ import db from "../db.server";
 /**
  * Store an incoming contact-form submission.
  *
+ * `name`/`email`/`message` are kept as first-class columns for convenient
+ * display and indexing; `data` is the full JSON of every answered field.
+ *
  * @param {string} shop
- * @param {{name?: string, email: string, message?: string}} data
+ * @param {{name?: string, email?: string, message?: string, data?: string}} fields
  */
-export async function createSubmission(shop, data) {
+export async function createSubmission(shop, fields) {
   return db.contactSubmission.create({
     data: {
       shop,
-      name: data.name ?? "",
-      email: data.email,
-      message: data.message ?? "",
+      name: fields.name ?? "",
+      email: fields.email ?? "",
+      message: fields.message ?? "",
+      data: fields.data ?? "{}",
     },
   });
 }

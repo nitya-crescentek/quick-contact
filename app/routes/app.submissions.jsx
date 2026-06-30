@@ -44,7 +44,15 @@ export default function SubmissionsPage() {
                   <td style={{ padding: "8px" }}>{s.email}</td>
                   <td style={{ padding: "8px" }}>{s.message || "—"}</td>
                   <td style={{ padding: "8px" }}>
-                    {s.replied ? "✅" : s.replyError ? "⚠️" : "—"}
+                    {s.replied ? (
+                      "✅"
+                    ) : s.replyError ? (
+                      <span title={s.replyError} style={{ color: "#b22" }}>
+                        ⚠️ {s.replyError}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                 </tr>
               ))}

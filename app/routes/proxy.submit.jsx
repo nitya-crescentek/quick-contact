@@ -1,5 +1,7 @@
 import { authenticate } from "../shopify.server";
-import { createSubmission } from "../lib/submissions.server";
+import { createSubmission, markReplyResult } from "../lib/submissions.server";
+import { getSettings } from "../lib/settings.server";
+import { sendAutoReply } from "../lib/mailer.server";
 
 /**
  * APP PROXY ENDPOINT — receives the storefront contact form.
@@ -47,10 +49,25 @@ export const action = async ({ request }) => {
     return json({ ok: false, error: "Please enter a valid email address." }, 400);
   }
 
-  // 4. Store it. (Sending the auto-reply email comes in the next step.)
-  await createSubmission(shop, { name, email, message });
+  // 4. Store it FIRST, so the message is never lost even if email fails.
+  const submission = await createSubmission(shop, { name, email, message });
 
-  // 5. Tell the storefront form it worked.
+  // 5. Send the auto-reply using this shop's settings, then record the
+  //    outcome on the submission (this drives the "Replied" column in admin).
+  const settings = await getSettings(shop);
+  const result = await sendAutoReply({
+    settings,
+    toEmail: email,
+    customerName: name,
+    message,
+  });
+  await markReplyResult(submission.id, {
+    replied: result.ok,
+    replyError: result.ok ? null : result.error,
+  });
+
+  // 6. Tell the storefront form it worked. We don't surface email errors to
+  //    the customer — from their side, the message was received successfully.
   return json({ ok: true, message: "Thanks! We'll be in touch shortly." });
 };
 

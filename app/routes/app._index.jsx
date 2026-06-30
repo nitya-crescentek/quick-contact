@@ -57,6 +57,7 @@ export default function SettingsPage() {
   return (
     <s-page heading="AutoReply Contact">
       <fetcher.Form method="post">
+        <s-stack direction="block" gap="large">
         <s-section heading="Auto-reply email">
           <s-stack direction="block" gap="base">
             <s-text-field
@@ -109,21 +110,32 @@ export default function SettingsPage() {
             />
           </s-stack>
         </s-section>
+        </s-stack>
 
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          {...(isSaving ? { loading: true } : {})}
-          onClick={(e) => {
-            // s-button is a web component, not a native submit button,
-            // so we trigger the form submission manually.
-            e.target.closest("form")?.requestSubmit();
-          }}
-        >
-          Save
-        </s-button>
+        <s-box paddingBlockStart="large">
+          <div
+            style={{
+              display: "inline-block",
+              transform: "scale(1.25)",
+              transformOrigin: "left center",
+            }}
+          >
+            <s-button
+              variant="primary"
+              {...(isSaving ? { loading: true } : {})}
+              onClick={(e) => {
+                // s-button is a web component, not a native submit button,
+                // so we trigger the form submission manually.
+                e.target.closest("form")?.requestSubmit();
+              }}
+            >
+              Save
+            </s-button>
+          </div>
+        </s-box>
       </fetcher.Form>
     </s-page>
+    
   );
 }
 

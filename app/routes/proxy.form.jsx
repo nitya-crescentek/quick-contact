@@ -25,7 +25,11 @@ export const loader = async ({ request }) => {
   const settings = await getSettings(shop);
   const fields = parseFields(settings.formFields);
 
-  return new Response(JSON.stringify({ fields }), {
+  return new Response(JSON.stringify({ 
+    fields,
+    successMessage: settings.successMessage,
+    errorMessage: settings.errorMessage,
+   }), {
     status: 200,
     headers: {
       "Content-Type": "application/json",

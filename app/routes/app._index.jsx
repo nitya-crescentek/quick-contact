@@ -58,6 +58,25 @@ export default function SettingsPage() {
     <s-page heading="AutoReply Contact">
       <fetcher.Form method="post">
         <s-stack direction="block" gap="large">
+
+        <s-section heading="Form Response">
+          <s-stack direction="block" gap="base">
+            <s-text-field
+              label="Success message"
+              name="successMessage"
+              value={settings.successMessage}
+              details="The message to display when the form is submitted successfully."
+            />
+            <s-text-field
+              label="Error message"
+              name="errorMessage"
+              value={settings.errorMessage}
+              details="The message to display when the form submission fails."
+            />
+    
+          </s-stack>
+        </s-section>
+
         <s-section heading="Auto-reply email">
           <s-stack direction="block" gap="base">
             <s-text-field

@@ -37,6 +37,8 @@ export async function getSettings(shop) {
  */
 export async function saveSettings(shop, data) {
   const fields = {
+    successMessage: data.successMessage ?? "",
+    errorMessage: data.errorMessage ?? "",
     fromEmail: data.fromEmail ?? "",
     subject: data.subject ?? "",
     body: data.body ?? "",

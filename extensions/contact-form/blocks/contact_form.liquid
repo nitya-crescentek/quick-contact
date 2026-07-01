@@ -36,7 +36,8 @@
     var fieldsContainer = form.querySelector("[data-fields]");
     var status = form.querySelector(".autoreply-contact__status");
     var button = form.querySelector(".autoreply-contact__submit");
-    var successMessage = {{ block.settings.success_message | default: "Thanks! We'll be in touch shortly." | json }};
+    var successMessage = "...";
+    var errorMessage = "...";
 
     function el(tag, attrs) {
       var e = document.createElement(tag);
@@ -126,7 +127,10 @@
     // 1. Load the merchant's field configuration and build the form.
     fetch("/apps/autoreply-contact/form", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.json(); })
-      .then(function (data) { renderForm(data.fields); })
+      .then(function (data) { renderForm(data.fields);
+      if (data.successMessage) successMessage = data.successMessage;
+      if (data.errorMessage) errorMessage = data.errorMessage;
+      })
       .catch(function () {
         fieldsContainer.textContent = "Sorry, the form could not be loaded.";
       });
@@ -149,7 +153,7 @@
             status.textContent = successMessage;
             form.reset();
           } else {
-            status.textContent = data.error || "Something went wrong. Please try again.";
+            status.textContent = data.error || errorMessage;
           }
         })
         .catch(function () {
@@ -164,29 +168,169 @@
 </script>
 
 <style>
-  .autoreply-contact__form input, .autoreply-contact__form textarea {
-    height: 30px;
-    border-radius: 10px;
-    border: 1px solid grey;
-    margin-left: 10px;
-}
+  .autoreply-contact {
+    --ar-accent: #1a2b6b;
+    --ar-border: #d9dce3;
+    --ar-text: #2c3145;
+    --ar-muted: #6b7180;
+    --ar-radius: 10px;
+    max-width: 650px;
+    margin: 0 auto;
+    margin-bottom: 2rem;
+    padding: 28px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid var(--ar-border);
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(20, 30, 70, 0.06);
+    color: var(--ar-text);
+    font-family: inherit;
+  }
 
-.autoreply-contact__form textarea {
-    height: 100px;
-}
-.autoreply-contact__form .autoreply-contact__field {
-    margin: 10px 0px;
-}
+  .autoreply-contact *,
+  .autoreply-contact *::before,
+  .autoreply-contact *::after {
+    box-sizing: border-box;
+  }
 
-.autoreply-contact__form .autoreply-contact__submit {
-    /* margin-left: 10px; */
-    /* height: 30px; */
-    /* border-radius: 10px; */
-    border: 1px solid grey;
-    margin-bottom: 20px;
-    padding: 10px 20px 10px 20px;
-}
+  .autoreply-contact__heading {
+    margin: 0 0 22px;
+    {% comment %} font-size: 1.8rem; {% endcomment %}
+    font-weight: 700;
+    color: var(--ar-accent);
+  }
 
+  .autoreply-contact__form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .autoreply-contact__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Single field: label stacked above its control. */
+  .autoreply-contact__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .autoreply-contact__field > label {
+    {% comment %} font-size: 0.9rem; {% endcomment %}
+    font-weight: 600;
+    color: var(--ar-text);
+  }
+
+  .autoreply-contact__form input,
+  .autoreply-contact__form textarea,
+  .autoreply-contact__form select {
+    width: 100%;
+    padding: 11px 14px;
+    {% comment %} font-size: 1rem; {% endcomment %}
+    line-height: 1.4;
+    color: var(--ar-text);
+    background: #fff;
+    border: 1px solid var(--ar-border);
+    border-radius: var(--ar-radius);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    font-family: inherit;
+  }
+
+  .autoreply-contact__form input::placeholder,
+  .autoreply-contact__form textarea::placeholder {
+    color: var(--ar-muted);
+  }
+
+  .autoreply-contact__form input:focus,
+  .autoreply-contact__form textarea:focus,
+  .autoreply-contact__form select:focus {
+    outline: none;
+    border-color: var(--ar-accent);
+    box-shadow: 0 0 0 3px rgba(26, 43, 107, 0.12);
+  }
+
+  .autoreply-contact__form textarea {
+    min-height: 120px;
+    resize: vertical;
+  }
+
+  /* Radio / checkbox groups. */
+  .autoreply-contact__group {
+    border: 1px solid var(--ar-border);
+    border-radius: var(--ar-radius);
+    padding: 14px 16px 16px;
+    margin: 0;
+  }
+
+  .autoreply-contact__group legend {
+    padding: 0 6px;
+    {% comment %} font-size: 0.9rem; {% endcomment %}
+    font-weight: 600;
+    color: var(--ar-text);
+  }
+
+  .autoreply-contact__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 16px 6px 0;
+    {% comment %} font-size: 0.95rem; {% endcomment %}
+    color: var(--ar-text);
+    cursor: pointer;
+  }
+
+  .autoreply-contact__option input {
+    width: auto;
+    margin: 0;
+    accent-color: var(--ar-accent);
+  }
+
+  /* Submit button. */
+  .autoreply-contact__submit {
+    align-self: flex-start;
+    padding: 12px 28px;
+    {% comment %} font-size: 1rem; {% endcomment %}
+    font-weight: 600;
+    color: #fff;
+    background: var(--ar-accent);
+    border: none;
+    border-radius: var(--ar-radius);
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.05s ease;
+  }
+
+  .autoreply-contact__submit:hover {
+    background: #142156;
+  }
+
+  .autoreply-contact__submit:active {
+    transform: translateY(1px);
+  }
+
+  .autoreply-contact__submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* Status + loading messages. */
+  .autoreply-contact__status {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: var(--ar-radius);
+    {% comment %} font-size: 0.95rem; {% endcomment %}
+    background: #eef3ff;
+    color: var(--ar-accent);
+  }
+
+  .autoreply-contact__loading {
+    margin: 0;
+    color: var(--ar-muted);
+    {% comment %} font-size: 0.95rem; {% endcomment %}
+  }
 </style>
 
 {% schema %}
@@ -206,12 +350,7 @@
       "label": "Button label",
       "default": "Send"
     },
-    {
-      "type": "text",
-      "id": "success_message",
-      "label": "Success message",
-      "default": "Thanks! We'll be in touch shortly."
-    }
+
   ]
 }
 {% endschema %}

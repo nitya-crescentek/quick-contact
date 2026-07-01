@@ -53,6 +53,8 @@ model ContactSubmission {
 model AutoReplySettings {
   id        Int    @id @default(autoincrement())
   shop      String @unique
+  successMessage String @default("Thanks! We'll be in touch shortly.")
+  errorMessage String @default("Something went wrong, please try again later.")
   fromEmail String @default("")
   subject   String @default("Thanks for contacting us!")
   body      String @default("Hi {customer_name},\n\nThank you for reaching out! We will get back to you within 1-2 business days.\n\nBest regards,\nThe Team")

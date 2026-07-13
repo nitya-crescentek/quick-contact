@@ -6,7 +6,9 @@
       "Bash(echo \"exit=$?\")",
       "PowerShell(npx prisma migrate dev --name add_contact_submission; \"EXIT=$LASTEXITCODE\")",
       "PowerShell(npx prisma migrate dev --name add_form_builder_fields; \"EXIT=$LASTEXITCODE\")",
-      "PowerShell(npm run typecheck; \"EXIT=$LASTEXITCODE\")"
+      "PowerShell(npm run typecheck; \"EXIT=$LASTEXITCODE\")",
+      "Bash(curl -s -o /dev/null -w \"trycloudflare: %{http_code} in %{time_total}s\\\\n\" --max-time 20 https://api.trycloudflare.com/tunnel)",
+      "Bash(curl -s -o /dev/null -w \"shopify.dev: %{http_code}\\\\n\" --max-time 15 https://shopify.dev)"
     ]
   }
 }

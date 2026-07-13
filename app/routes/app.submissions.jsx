@@ -13,19 +13,13 @@ export const loader = async ({ request }) => {
   const rows = await listSubmissions(session.shop);
 
   const submissions = rows.map((r) => {
-    let answers = {};
-    try {
-      answers = JSON.parse(r.data || "{}");
-    } catch {
-      answers = {};
-    }
     return {
       id: r.id,
       email: r.email,
       createdAt: r.createdAt,
       replied: r.replied,
       replyError: r.replyError,
-      answers,
+      answers: r.data ?? {},
     };
   });
 

@@ -106,16 +106,11 @@ export function normalizeFields(raw) {
 /** Parse the stored JSON string into a field array, falling back to defaults. */
 export function parseFields(stored) {
   if (!stored) return defaultFields();
-  try {
-    const parsed = JSON.parse(stored);
-    const normalized = normalizeFields(parsed);
-    return normalized.length ? normalized : defaultFields();
-  } catch {
-    return defaultFields();
-  }
+  const normalized = normalizeFields(stored);
+  return normalized.length ? normalized : defaultFields();
 }
 
-/** Serialize a field array to a JSON string for storage. */
+/** Normalize a field array for storage (Postgres Json column stores it natively). */
 export function serializeFields(fields) {
-  return JSON.stringify(normalizeFields(fields));
+  return normalizeFields(fields);
 }

@@ -65,12 +65,12 @@ export const action = async ({ request }) => {
   }
 
   // 6. Store first, so the message is never lost even if email fails.
-  const submission = await createSubmission(shop, {
-    name: data.name || "",
-    email: replyTo,
-    message: data.message || "",
-    data: JSON.stringify(data),
-  });
+ const submission = await createSubmission(shop, {
+  name: data.name || "",
+  email: replyTo,
+  message: data.message || "",
+  data: data,
+});
 
   // 7. Send the auto-reply if we have somewhere to send it, then record result.
   if (replyTo) {

@@ -1,6 +1,7 @@
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.sqlite"
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -23,47 +24,44 @@ model Session {
   locale        String?
   collaborator  Boolean?  @default(false)
   emailVerified Boolean?  @default(false)
-  // Required by the `expiringOfflineAccessTokens` future flag in
-  // shopify.server.js — the session storage saves a refresh token so
-  // offline access tokens can be renewed automatically.
+
   refreshToken        String?
   refreshTokenExpires DateTime?
+
+  // Now that all shops share one DB, index shop so per-store session
+  // lookups (and any admin tooling) stay fast as the table grows.
+  @@index([shop])
 }
 
 model ContactSubmission {
-  id          Int      @id @default(autoincrement())
-  shop        String
-  name        String   @default("")
-  email       String
-  message     String   @default("")
-  // All submitted answers as a JSON object keyed by field name. Stored as
-  // TEXT (we JSON.stringify) so it works everywhere on SQLite with no
-  // dependence on Prisma's native Json support.
-  data        String   @default("{}")
-  // Did the auto-reply email send successfully? Lets the merchant see
-  // delivery status at a glance, and helps us debug mail later.
-  replied     Boolean  @default(false)
-  replyError  String?
-  createdAt   DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  shop       String
+  name       String   @default("")
+  email      String
+  message    String   @default("") @db.Text
+  // Native jsonb now that we're on Postgres.
+  data       Json     @default("{}")
+  replied    Boolean  @default(false)
+  replyError String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  // Index by shop so listing a store's submissions is fast.
   @@index([shop])
 }
 
 model AutoReplySettings {
-  id        Int    @id @default(autoincrement())
-  shop      String @unique
-  successMessage String @default("Thanks! We'll be in touch shortly.")
-  errorMessage String @default("Something went wrong, please try again later.")
-  fromEmail String @default("")
-  subject   String @default("Thanks for contacting us!")
-  body      String @default("Hi {customer_name},\n\nThank you for reaching out! We will get back to you within 1-2 business days.\n\nBest regards,\nThe Team")
-  smtpHost  String @default("")
-  smtpPort  Int    @default(587)
-  smtpUser  String @default("")
-  smtpPass  String @default("")
-  // The contact form definition: a JSON array of field objects. Stored as
-  // TEXT (JSON.stringify) for the same portability reason as above.
-  // An empty string means "not configured yet" -> we fall back to defaults.
-  formFields String @default("")
+  id             Int      @id @default(autoincrement())
+  shop           String   @unique
+  successMessage String   @default("Thanks! We'll be in touch shortly.")
+  errorMessage   String   @default("Something went wrong, please try again later.")
+  fromEmail      String   @default("")
+  subject        String   @default("Thanks for contacting us!")
+  body           String   @default("Hi {customer_name},\n\nThank you for reaching out! We will get back to you within 1-2 business days.\n\nBest regards,\nThe Team") @db.Text
+  smtpHost       String   @default("")
+  smtpPort       Int      @default(587)
+  smtpUser       String   @default("")
+  smtpPass       String   @default("")
+  // Native jsonb; empty object (not empty string) means "not configured".
+  formFields     Json     @default("{}")
+  updatedAt      DateTime @updatedAt
 }
